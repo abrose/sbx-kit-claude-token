@@ -57,7 +57,7 @@ Never put the token into a file of the project, into a kit or into the global sc
 
 ```yaml
 kits:
-  - source: docker.io/docker/sbx-kit-claude:latest
+  - source: docker.io/sbx/claude:latest
   - source: git+https://github.com/<owner>/sbx-kit-claude-token.git
 bindings:
   claude-subscription:
