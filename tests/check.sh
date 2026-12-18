@@ -44,6 +44,9 @@ api_fn='api() {
 # access token is invalid" to a value with the form of a subscription token. To a wrong API key: "invalid x-api-key".
 # An answer 400 means a valid login: the proxy then set the global login of sbx on the request.
 not_sent='[ "$(cat /tmp/s)" = 401 ] && grep -q "Invalid bearer token" /tmp/b'
+# With a bound value and no approval, sbx v0.57.0 removes the authorization header: Anthropic then asks for an API key.
+# Older versions passed the placeholder on, as with no token. Both answers are 401: the proxy sent no login.
+not_sent_nb='[ "$(cat /tmp/s)" = 401 ] && grep -qE "Invalid bearer token|x-api-key header is required" /tmp/b'
 
 # The check reads "nothing there" from a listing of sbx. A failing sbx must never look like an empty listing: the two
 # functions below return 2 then, and "no" takes only the status 1 as "not there".
@@ -130,8 +133,9 @@ restart() {
   } >>"$log" 2>&1
 }
 
-# The apt hosts are the base image's. The log must hold the check's own requests to api.anthropic.com: a failed or
-# empty log would look like "nothing blocked".
+# The apt hosts are the base image's. Since sbx v0.55.0 the Claude kit's apt refresh also looks up the proxy as
+# _http._tcp.gateway.docker.internal, and the DNS proxy blocks it. The log must hold the check's own requests to
+# api.anthropic.com: a failed or empty log would look like "nothing blocked".
 no_other_blocked_host() {
   local json hosts
   json=$(sbx policy log "$name" --json) || return 1
@@ -140,7 +144,7 @@ no_other_blocked_host() {
     return 1
   }
   hosts=$(jq -r '(.blocked // [])[].host' <<<"$json") || return 1
-  hosts=$(sort -u <<<"$hosts" | grep -vxE '(deb\.debian\.org|dhi\.io):80' || true)
+  hosts=$(sort -u <<<"$hosts" | grep -vxE '(deb\.debian\.org|dhi\.io):80|_http\._tcp\.gateway\.docker\.internal' || true)
   [ -z "$hosts" ] || {
     echo "blocked:"
     echo "$hosts"
@@ -219,7 +223,7 @@ no_approval_phase() {
   mac "the create says that the approval is missing" grep -q 'no binding authorizes' "$create_log"
   in_vm=$nb_name
   check "with a bound value and no approval, the proxy sets nothing: the global login is not in use" \
-    "api \"\${CLAUDE_CODE_OAUTH_TOKEN:-none}\" && $not_sent"
+    "api \"\${CLAUDE_CODE_OAUTH_TOKEN:-none}\" && $not_sent_nb"
   in_vm=$name
   mac "the create stored no approval for the service of this phase" no_approval
 }

@@ -120,7 +120,7 @@ failure.
 | Sandbox | What the check asserts |
 |---|---|
 | `check-claude-token` | With no token: the placeholder, and "Invalid bearer token" from Anthropic. With a marker that is no secret: Anthropic gets it as a bearer, and the VM holds it nowhere. Control values prove that the search of the VM works |
-| `check-claude-token-nobind` | A copy of the kit with a service name of its own, a bound marker and no approval: "Invalid bearer token" from Anthropic |
+| `check-claude-token-nobind` | A copy of the kit with a service name of its own, a bound marker and no approval: a 401 from Anthropic, "x-api-key header is required" (sbx v0.57.0 removes the authorization header) or "Invalid bearer token" (older versions) |
 
 The check removes both sandboxes and their markers. It leaves one thing on the Mac: the approval `claude-subscription`
 in `~/.config/sbx/credentials.yaml`, which each sandbox with this kit needs.
